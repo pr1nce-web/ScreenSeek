@@ -48,6 +48,8 @@ public class ScreenCaptureService extends Service {
     private WindowManager windowManager;
     private SnipOverlayView overlayView;
     private View resultDialogView;
+    private GeminiApiHelper.RequestHandle geminiRequest;
+    private long activeGeminiRequestId;
 
     private MediaProjection mediaProjection;
     private VirtualDisplay virtualDisplay;
@@ -108,6 +110,7 @@ public class ScreenCaptureService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && intent.hasExtra("resultCode")) {
+            removeResultDialog();
             int resultCode = intent.getIntExtra("resultCode", 0);
             Intent data = intent.getParcelableExtra("resultData");
 
@@ -231,6 +234,7 @@ public class ScreenCaptureService extends Service {
     }
 
     private void processSnippetWithGemini(Bitmap croppedBitmap) {
+        cancelGeminiRequest();
         showResultDialog();
         startProgressFeedback();
 
@@ -238,15 +242,37 @@ public class ScreenCaptureService extends Service {
         SharedPreferences prefs = getSharedPreferences(MainActivity.PREFS_NAME, MODE_PRIVATE);
         String apiKey = prefs.getString(MainActivity.KEY_API_KEY, "");
         String modelName = prefs.getString(MainActivity.KEY_MODEL_NAME, MainActivity.DEFAULT_MODEL);
+        if ("gemini-3.5-flash".equals(modelName)) {
+            modelName = MainActivity.DEFAULT_MODEL;
+        }
+        final long requestId = activeGeminiRequestId;
 
-        GeminiApiHelper.askGemini(apiKey, modelName, croppedBitmap, new GeminiApiHelper.ApiCallback() {
+        geminiRequest = GeminiApiHelper.askGemini(
+                apiKey,
+                modelName,
+                croppedBitmap,
+                new GeminiApiHelper.ApiCallback() {
+            @Override
+            public void onProgress(final String cumulativeText) {
+                mainHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!isActiveGeminiRequest(requestId)) return;
+                        TextView tv = resultDialogView.findViewById(R.id.tvResultText);
+                        tv.setText(cumulativeText);
+                    }
+                });
+            }
+
             @Override
             public void onSuccess(final String rawResponseText) {
                 final String formattedText = TextFormatter.cleanMarkdown(rawResponseText);
                 mainHandler.post(new Runnable() {
                     @Override
                     public void run() {
+                        if (!isActiveGeminiRequest(requestId)) return;
                         stopProgressFeedback();
+                        geminiRequest = null;
                         if (resultDialogView != null) {
                             TextView tvStatus = (TextView) resultDialogView.findViewById(R.id.tvLoadingStatus);
                             TextView tv = (TextView) resultDialogView.findViewById(R.id.tvResultText);
@@ -263,7 +289,9 @@ public class ScreenCaptureService extends Service {
                 mainHandler.post(new Runnable() {
                     @Override
                     public void run() {
+                        if (!isActiveGeminiRequest(requestId)) return;
                         stopProgressFeedback();
+                        geminiRequest = null;
                         if (resultDialogView != null) {
                             TextView tvStatus = (TextView) resultDialogView.findViewById(R.id.tvLoadingStatus);
                             TextView tv = (TextView) resultDialogView.findViewById(R.id.tvResultText);
@@ -275,6 +303,20 @@ public class ScreenCaptureService extends Service {
                 });
             }
         });
+    }
+
+    private boolean isActiveGeminiRequest(long requestId) {
+        return activeGeminiRequestId == requestId
+                && resultDialogView != null
+                && resultDialogView.isAttachedToWindow();
+    }
+
+    private void cancelGeminiRequest() {
+        activeGeminiRequestId++;
+        if (geminiRequest != null) {
+            geminiRequest.cancel();
+            geminiRequest = null;
+        }
     }
 
     private void startProgressFeedback() {
@@ -372,8 +414,11 @@ public class ScreenCaptureService extends Service {
     }
 
     private void removeResultDialog() {
-        if (resultDialogView != null && resultDialogView.isAttachedToWindow()) {
-            windowManager.removeView(resultDialogView);
+        cancelGeminiRequest();
+        if (resultDialogView != null) {
+            if (resultDialogView.isAttachedToWindow()) {
+                windowManager.removeView(resultDialogView);
+            }
             resultDialogView = null;
         }
     }
