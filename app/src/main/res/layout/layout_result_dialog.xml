@@ -5,6 +5,7 @@
      android:layout_width="match_parent"
      android:background="@drawable/bg_dialog"
      android:elevation="20dp"
+     android:id="@+id/answerCard"
      android:padding="20dp"
      android:orientation="vertical">
 
@@ -87,6 +88,7 @@
     <ScrollView
          android:layout_height="240dp"
          android:layout_width="match_parent"
+         android:id="@+id/answerContainer"
          android:background="@drawable/bg_input"
          android:padding="12dp">
 

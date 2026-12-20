@@ -44,6 +44,7 @@ import java.nio.ByteBuffer;
 public class ScreenCaptureService extends Service {
 
     private static final String CHANNEL_ID = "ScreenSeekCaptureChannel";
+    private static final float ANSWER_CARD_ALPHA = 0.80f;
     private WindowManager windowManager;
     private SnipOverlayView overlayView;
     private View resultDialogView;
@@ -292,6 +293,17 @@ public class ScreenCaptureService extends Service {
         resultDialogView = inflater.inflate(R.layout.layout_result_dialog, null);
 
         final TextView tv = (TextView) resultDialogView.findViewById(R.id.tvResultText);
+
+        int answerCardAlpha = (int) (ANSWER_CARD_ALPHA * 255);
+        View cardBackground = resultDialogView.findViewById(R.id.answerCard);
+        if (cardBackground.getBackground() != null) {
+            cardBackground.getBackground().mutate().setAlpha(answerCardAlpha);
+        }
+
+        View answerContainer = resultDialogView.findViewById(R.id.answerContainer);
+        if (answerContainer.getBackground() != null) {
+            answerContainer.getBackground().mutate().setAlpha(answerCardAlpha);
+        }
 
         Button btnClose = (Button) resultDialogView.findViewById(R.id.btnCloseResult);
         btnClose.setOnClickListener(new View.OnClickListener() {
