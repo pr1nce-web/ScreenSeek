@@ -230,7 +230,9 @@ public class GeminiApiHelper {
 
         JSONObject generationConfig = new JSONObject();
         generationConfig.put("maxOutputTokens", MAX_OUTPUT_TOKENS);
-        if (normalizedModel.contains("flash") && !normalizedModel.contains("pro")) {
+        if (normalizedModel.contains("flash")
+                && !normalizedModel.contains("lite")
+                && !normalizedModel.contains("pro")) {
             JSONObject thinkingConfig = new JSONObject();
             thinkingConfig.put("thinkingBudget", 0);
             generationConfig.put("thinkingConfig", thinkingConfig);
