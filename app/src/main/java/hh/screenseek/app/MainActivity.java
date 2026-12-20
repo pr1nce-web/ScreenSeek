@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
     public static final String PREFS_NAME = "ScreenSeekPrefs";
     public static final String KEY_API_KEY = "gemini_api_key";
     public static final String KEY_MODEL_NAME = "gemini_model_name";
-    public static final String DEFAULT_MODEL = "gemini-2.5-flash";
+    public static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
     private EditText etApiKey;
     private EditText etModelName;
@@ -74,7 +74,8 @@ public class MainActivity extends Activity {
         );
 
         String savedModel = prefs.getString(KEY_MODEL_NAME, DEFAULT_MODEL);
-        if ("gemini-3.5-flash".equals(savedModel)) {
+        if ("gemini-3.5-flash".equals(savedModel)
+                || "gemini-2.5-flash".equals(savedModel)) {
             savedModel = DEFAULT_MODEL;
             prefs.edit().putString(KEY_MODEL_NAME, savedModel).apply();
         }

@@ -16,6 +16,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /**
  * Minimal REST client for sending selected screenshots to Gemini.
@@ -96,11 +97,19 @@ public class GeminiApiHelper {
                         throw new IOException("Gemini API key is missing.");
                     }
 
-                    String targetModel = modelName != null && !modelName.trim().isEmpty()
-                            ? modelName.trim()
-                            : "gemini-2.5-flash";
+                    String requestedModel = modelName == null || modelName.trim().isEmpty()
+                            ? MainActivity.DEFAULT_MODEL
+                            : modelName.trim();
+                    String targetModel;
+                    if ("gemini-3.5-flash".equals(requestedModel)
+                            || "gemini-2.5-flash".equals(requestedModel)) {
+                        targetModel = MainActivity.DEFAULT_MODEL;
+                    } else {
+                        targetModel = requestedModel;
+                    }
+                    String normalizedModel = requestedModel.toLowerCase(Locale.ROOT);
                     String base64Image = encodeBitmap(bitmap);
-                    JSONObject jsonPayload = createPayload(base64Image, targetModel);
+                    JSONObject jsonPayload = createPayload(base64Image, normalizedModel);
                     String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
                             + targetModel;
                     String body = jsonPayload.toString();
@@ -192,7 +201,7 @@ public class GeminiApiHelper {
         }
     }
 
-    private static JSONObject createPayload(String base64Image, String modelName)
+    private static JSONObject createPayload(String base64Image, String normalizedModel)
             throws JSONException {
         JSONObject jsonPayload = new JSONObject();
 
@@ -221,7 +230,7 @@ public class GeminiApiHelper {
 
         JSONObject generationConfig = new JSONObject();
         generationConfig.put("maxOutputTokens", MAX_OUTPUT_TOKENS);
-        if ("gemini-2.5-flash".equals(modelName)) {
+        if (normalizedModel.contains("flash") && !normalizedModel.contains("pro")) {
             JSONObject thinkingConfig = new JSONObject();
             thinkingConfig.put("thinkingBudget", 0);
             generationConfig.put("thinkingConfig", thinkingConfig);
